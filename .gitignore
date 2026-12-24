@@ -13,3 +13,11 @@ __pycache__/
 *.raw
 *.pcm
 tmp*/
+.venv/
+.cache/
+*.pt
+*.pth
+*.safetensors
+*.part
+Escuta.html
+Revelar.json

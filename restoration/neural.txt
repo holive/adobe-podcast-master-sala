@@ -1,0 +1,19 @@
+-r requirements.txt
+torch==2.6.0
+torchaudio==2.6.0
+pyyaml==6.0.2
+einops==0.8.1
+librosa==0.11.0
+omegaconf==2.3.0
+tqdm==4.70.2
+packaging==26.4
+matplotlib==3.11.2
+rotary-embedding-torch==0.8.3
+rich==13.7.0
+tabulate==0.10.0
+resampy==0.4.3
+torchinfo==1.8.0
+yamlargparse==1.31.1
+celluloid==0.2.0
+pandas==2.2.3
+pydub==0.25.1

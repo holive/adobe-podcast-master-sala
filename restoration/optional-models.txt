@@ -1,0 +1,3 @@
+# Install with --no-deps after neural.txt. Only the inference paths are used.
+resemble-enhance==0.0.1
+clearvoice==0.1.2

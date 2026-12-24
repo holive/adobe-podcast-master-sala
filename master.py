@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Master local para WAV exportado pelo Adobe Podcast."""
-import argparse
+"""Combinado C para gravações brutas."""
 import os
 from pathlib import Path
 import re
 import subprocess
-import tempfile
 
 ROOT = Path(__file__).resolve().parent
 RAW = ['-f', 'f32le', '-ar', '48000', '-ac', '1']
@@ -69,13 +67,5 @@ def master(source, dest, tmp):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('entrada', type=Path)
-    parser.add_argument('-o', '--saida', type=Path)
-    args = parser.parse_args()
-    source = args.entrada.expanduser().absolute()
-    dest = (args.saida or source.with_name(source.stem + '-Podcast-Sala.wav')).expanduser().absolute()
-    if not source.is_file() or dest.suffix.lower() != '.wav' or dest.exists():
-        parser.error('Confira a entrada e escolha uma saída WAV que ainda não exista.')
-    with tempfile.TemporaryDirectory(dir=dest.parent) as folder:
-        master(source, dest, Path(folder))
+    from restore import main
+    main()

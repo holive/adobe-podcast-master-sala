@@ -33,7 +33,7 @@ int main(int argc, char **argv)
         d += x[t] * x[t];
         w += y[t] * y[t];
     }
-    double g = w > 0 ? sqrt(d / w) * pow(10, -20.5 / 20) : 0;
+    double g = w > 0 ? sqrt(d / w) * pow(10, -19.0 / 20) : 0;
     for (int64_t t = 0; t < L; t++)
         y[t] = x[t] + g * y[t];
     finish();

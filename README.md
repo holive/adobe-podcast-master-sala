@@ -1,39 +1,81 @@
-# Combinado C · Master local de voz
+# Combinado C · Local podcast mastering
 
-Use a gravação bruta. Um comando aplica **ClearVoice → restauração personalizada → Sala Plus → Timbre C**. Não é necessário enviar o áudio a um serviço externo. A internet só é necessária na [instalação inicial](RESTAURACAO.md).
+Turn a raw WAV or MP3 into a finished voice track with one command. The default chain runs on your Mac and needs no Adobe account, audio uploads, or paid API.
 
-## Neste Mac
+**ClearVoice → Adaptive restoration → Sala Plus → Timbre C**
 
-Na pasta do projeto, execute
+The output is a **48 kHz, 24-bit mono WAV** with the original duration. The master targets **−19 LUFS** integrated and prioritizes a **−1 dBTP** true-peak ceiling.
+
+## Master a recording
+
+Run these commands from the repository root. On a new Mac, complete the [one-time setup](#one-time-setup) first.
 
 ```sh
 source ../Podcast/Lab/.venv/bin/activate
-./master.py "$HOME/Downloads/episodio.wav" -o "$HOME/Downloads/episodio-final.wav"
+./master.py "$HOME/Downloads/episode.wav" -o "$HOME/Downloads/episode-final.wav"
 ```
 
-Sem `-o`, o arquivo recebe o sufixo `-combinado-Sala-Plus-Timbre-C.wav`. O comando preserva a entrada e recusa saídas existentes. Use WAV ou MP3 bruto. Para uma voz já encorpada, experimente `--strength 0.5` em um trecho representativo. Não aplique a cadeia novamente a uma master pronta.
+Start with the original recording. Running the chain again on a finished master doubles up the processing and room effect.
 
-## Sala Plus
+The command preserves the source and refuses to overwrite an existing file. Omit `-o` to save `episode-combinado-Sala-Plus-Timbre-C.wav` beside the input. The last line reports the final path, duration, integrated loudness, and true peak.
 
-- WAV mono, 48 kHz, PCM de 24 bits. A duração da entrada é preservada.
-- A curva de voz atenua o subgrave abaixo de 75 Hz, reforça o corpo em 145 e 183 Hz e reduz a ressonância em 456 Hz. O controle dinâmico ajusta graves, médios e sibilância a cada janela.
-- O ganho varia conforme a entrada para buscar −19 LUFS. O reforço máximo é de 18 dB. Um limitador controla picos antes da sala.
-- A ambiência usa 12 reflexões iniciais, oito linhas de atraso, decaimento nominal de 365 ms e nível RMS de −19,0 dB em relação à voz. O efeito termina junto com a gravação.
-- A saída passa por medição de pico verdadeiro. Se passar de −1 dBTP, uma segunda renderização limita os picos. O volume final pode variar.
+## One-time setup
 
-## Timbre C para o Combinado
-
-A preferência de escuta foi por uma voz com mais corpo, médios menos insistentes e agudos suaves. Preserve a articulação, os finais de palavra e a sensação de sala curta. Na comparação com o Adobe, o Combinado tinha cerca de 3,2 dB a menos entre 100 e 150 Hz e 1,3 dB a mais entre 1,5 e 2,2 kHz. Essas diferenças descrevem o minuto testado. Cada captação pede uma nova escuta.
-
-O comando padrão já inclui o Timbre C. Para comparar intensidades a partir de uma versão intermediária que recebeu apenas a Sala Plus após a restauração, use o acabamento isolado.
+Use macOS with Apple’s Command Line Tools, FFmpeg, and uv. The commands below create a Python 3.11 environment and download the ClearVoice model. The installer verifies its SHA-256 checksum. Once installed, processing runs offline on the CPU.
 
 ```sh
-python timbre.py combinado-sala-plus.wav -o combinado-C.wav
-python timbre.py combinado-sala-plus.wav --strength 0.5 -o combinado-C-leve.wav
+mkdir -p ../Podcast/Lab
+uv venv --python 3.11 ../Podcast/Lab/.venv
+source ../Podcast/Lab/.venv/bin/activate
+uv pip install -r restoration/neural.txt
+uv pip install --no-deps clearvoice==0.1.2
+python -m restoration.fetch ../Podcast/Lab/models
+python -m unittest restoration.test_local
 ```
 
-- A intensidade 1 reproduz C. A curva completa em `timbre.py` tem pontos de +6 dB em 94 Hz, +3,2 dB em 125 Hz, −1,35 dB em 1,65 kHz e −0,45 dB em 6 kHz. A intensidade 0,5 reduz cada ajuste em dB pela metade. O filtro FIR de fase linear compensa o atraso e preserva a duração.
-- Para outra voz, selecione um minuto com fala forte e fraca, pausas e consoantes. Reavalie o perfil de restauração para essa captação. Compare a Sala Plus sem ajuste, C leve e C na mesma sonoridade integrada. Se os graves já forem fortes ou houver sopros no microfone, comece pela versão leve. Recue se as vogais ficarem abafadas ou se as palavras perderem clareza.
-- A meta é −19 LUFS, com prioridade para o teto de −1 dBTP. A sala permanece em 365 ms e −19 dB relativos. Se o fim de uma palavra sumir, examine a restauração antes da master. A equalização não recupera trechos removidos.
+Allow about 5 GB of temporary space per hour of audio. To keep the model elsewhere, replace the folder in the fetch command and pass the same folder to `master.py --models`.
 
-Para conferir o resultado com os WAVs locais A e C do teste de timbre, rode `python test_timbre.py /caminho/A.wav /caminho/C.wav`. A referência C tem 60 s, −19,0 LUFS e −2,3 dBTP.
+## Tune the sound for a new voice
+
+Start with a minute that includes quiet and loud speech, pauses, and clear consonants. The restoration profile was calibrated on one recording. A different voice, microphone, or room can change how much EQ sounds natural.
+
+| Step | What it does |
+| --- | --- |
+| ClearVoice | Uses MossFormer2 SE 48K to reduce background noise. |
+| Adaptive restoration | Adjusts 49 frequency bands every 10 ms using speech level, harmonics, and the estimated noise floor. |
+| Sala Plus | Controls dynamics and sibilance, then adds a short room with a nominal 365 ms decay at −19 dB RMS relative to the voice. |
+| Timbre C | Adds low-end body, eases forward mids, and slightly softens the highs. |
+
+The default `--strength 1` applies the full Timbre C curve. If the voice already sounds full or the mic picks up strong plosives, compare these versions at matched loudness.
+
+```sh
+./master.py minute.wav --strength 0   -o minute-room.wav
+./master.py minute.wav --strength 0.5 -o minute-light.wav
+./master.py minute.wav --strength 1   -o minute-full.wav
+```
+
+Strength changes only the finishing EQ. At half strength, each gain in [the full curve](timbre.py) is halved in dB. Key points at full strength are +6 dB at 94 Hz, +3.2 dB at 125 Hz, −1.35 dB at 1.65 kHz, and −0.45 dB at 6 kHz.
+
+Listen for natural vowel weight and clear word endings. If syllables disappear, use `./master.py minute.wav --master none -o restored.wav` to check the restoration before Sala Plus and Timbre C. EQ cannot bring back missing speech.
+
+## One-minute listening reference
+
+The approved full-EQ version is **C.wav**. It runs for 60 seconds and measures −19.0 LUFS integrated and −2.3 dBTP. The listening files stay outside Git. Paths below are relative to the repository root on the original workstation.
+
+| Local file | Version |
+| --- | --- |
+| `../Podcast/Timbre/A.wav` | Combinado with Sala Plus, before finishing EQ |
+| `../Podcast/Timbre/B.wav` | Bass-only EQ experiment |
+| `../Podcast/Timbre/C.wav` | Full Timbre C EQ |
+| `../Podcast/Timbre/D.wav` | Adobe comparison reference |
+
+The bass-only experiment differs from the half-strength setting, which scales the entire curve. In the original comparison, A had about 3.2 dB less energy at 100–150 Hz and 1.3 dB more at 1.5–2.2 kHz than D. Those measurements guided the curve for C.
+
+With the local recordings available, run the first test to verify the finishing EQ alone and the second to check the complete chain from the raw minute.
+
+```sh
+python test_timbre.py ../Podcast/Timbre/A.wav ../Podcast/Timbre/C.wav
+python test.py ../Podcast/Original-120-180.wav ../Podcast/Timbre/C.wav
+```
+
+See the [restoration notes in Portuguese](RESTAURACAO.md) for additional diagnostic modes.

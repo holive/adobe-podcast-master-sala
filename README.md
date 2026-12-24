@@ -43,3 +43,22 @@ python3 test.py /caminho/Original-120-180-enhanced-v2.wav /caminho/Podcast-Edica
 ```
 
 A referência de 60 segundos mediu −19,0 LUFS e −2,0 dBTP.
+
+## Timbre C para o Combinado
+
+A preferência de escuta foi por uma voz com mais corpo, médios menos insistentes e agudos suaves. Preserve a articulação, os finais de palavra e a sensação de sala curta. Na comparação com o Adobe, o Combinado tinha cerca de 3,2 dB a menos entre 100 e 150 Hz e 1,3 dB a mais entre 1,5 e 2,2 kHz. Essas diferenças descrevem o minuto testado. Cada captação pede uma nova escuta.
+
+A cadeia aprovada partiu da gravação bruta e passou por ClearVoice → filtro de restauração personalizado → Sala Plus → Timbre C. As etapas de restauração ficam no laboratório local. Este ramo fornece a master e o acabamento. Para reproduzir C, use como entrada do comando abaixo o Combinado já masterizado com Sala Plus, antes do ajuste de timbre. Não repita a sala. Para material do Adobe, mantenha o fluxo original acima.
+
+```sh
+# No ambiente Python do laboratório ou em um ambiente virtual separado
+python -m pip install numpy scipy soundfile
+python timbre.py combinado-sala-plus.wav -o combinado-C.wav
+python timbre.py combinado-sala-plus.wav --strength 0.5 -o combinado-C-leve.wav
+```
+
+- A intensidade 1 reproduz C. A curva completa em `timbre.py` tem pontos de +6 dB em 94 Hz, +3,2 dB em 125 Hz, −1,35 dB em 1,65 kHz e −0,45 dB em 6 kHz. A intensidade 0,5 reduz cada ajuste em dB pela metade. O filtro FIR de fase linear compensa o atraso e preserva a duração.
+- Para outra voz, selecione um minuto com fala forte e fraca, pausas e consoantes. Reavalie o perfil de restauração para essa captação. Compare a Sala Plus sem ajuste, C leve e C na mesma sonoridade integrada. Se os graves já forem fortes ou houver sopros no microfone, comece pela versão leve. Recue se as vogais ficarem abafadas ou se as palavras perderem clareza.
+- A meta é −19 LUFS, com prioridade para o teto de −1 dBTP. A sala permanece em 365 ms e −19 dB relativos. Se o fim de uma palavra sumir, examine a restauração antes da master. A equalização não recupera trechos removidos.
+
+Para conferir o resultado com os WAVs locais A e C do teste de timbre, rode `python test_timbre.py /caminho/A.wav /caminho/C.wav`. A referência C tem 60 s, −19,0 LUFS e −2,3 dBTP.

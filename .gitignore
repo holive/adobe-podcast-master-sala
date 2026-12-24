@@ -1,0 +1,15 @@
+.DS_Store
+__pycache__/
+*.wav
+*.WAV
+*.flac
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.aif*
+*.mp4
+*.mov
+*.raw
+*.pcm
+tmp*/
